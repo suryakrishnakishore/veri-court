@@ -36,6 +36,8 @@ calibrated and honest indicators, researches law with verifiable citations, and 
 - New dependencies: state why, and add the licence to docs/LICENSES.md. Flag any
   non-commercial licence and do not add it without asking.
 - The human makes commits. Do not run git commit, git push or history rewrites unless asked.
+- Never use sudo. Use `docker compose` (not docker-compose). If something needs elevated
+  rights, stop and ask.
 
 ## Secrets and data
 - Never read, print, log or commit secrets. Never open `.env` (only `.env.example`).
