@@ -1,0 +1,4 @@
+name,local_origin,sha256,size_mb,architecture,num_keys,training_data,training_source,licence,status
+ai_detector.pth,backend/models/,42a4ae25a4f4da76f3056244e0553291874b541f233688b0d447d321f4ceb442,43.3,timm efficientnet_b3 (num_classes=1),574,Flickr + Synthbuster,ImageAuthentication/AIvsRealCheckModule notebook,UNKNOWN - check Flickr and Synthbuster terms,baseline_v0_unverified
+best_model_finetuned.pth,backend/models/,7c4de166fc19956d9c6ae28810125d1f064f4d497a7bd6513c22d3629a898578,25.3,smp Unet + efficientnet-b0 (legacy key names),420,DF2023,ImageAuthentication/ImageTamperingModule notebook,UNKNOWN - check DF2023 terms,baseline_v0_unverified
+image-weights/ (dima806/deepfake_vs_real_image_detection),HF download,PENDING,PENDING,ViT-B/16 224px,PENDING,PENDING,Hugging Face,PENDING - check model card,download_pending_hash
