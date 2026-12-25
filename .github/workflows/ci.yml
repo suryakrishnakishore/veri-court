@@ -68,10 +68,7 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-    env:
-      APP_ENV: test
-      DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
-      REDIS_URL: redis://localhost:6379/0
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,6 +96,10 @@ jobs:
         run: uv run pytest -m "not integration"
 
       - name: Integration tests
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
+          REDIS_URL: redis://localhost:6379/0
         run: uv run pytest -m integration
 
   web:
