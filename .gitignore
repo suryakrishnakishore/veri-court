@@ -1,0 +1,38 @@
+# Secrets
+.env
+.env.*
+!.env.example
+docs/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Coverage and logs
+coverage/
+*.log
+
+# Large model weights, datasets and scratch data — repository root only so
+# application packages such as src/vericourt/models/ are never ignored.
+/ml/weights/
+/models/
+/data/
+/uploads/
+/temp/
+*.pth
+*.pt
+*.safetensors
+*.ckpt
+*.bin
+
+# OS and editor
+.DS_Store

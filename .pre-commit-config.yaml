@@ -1,0 +1,30 @@
+# VeriCourt pre-commit config. Do NOT run `pre-commit install` (I will).
+# Upstream gitleaks hook needs Go; this uses a local hook running the pinned
+# gitleaks Docker image instead.
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: gitleaks-local
+        name: Run gitleaks Docker scan
+        entry: bash -c 'docker run --rm -v "$PWD:/repo:ro" -w /repo --user "$(id -u):$(id -g)" zricethezav/gitleaks:v8.24.2 dir --config /repo/.gitleaks.toml --redact --no-banner /repo'
+        language: system
+        always_run: true
+        pass_filenames: false

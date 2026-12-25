@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "vericourt_dev_only is a throwaway local-dev password appearing in compose.yaml, config.py, tests and CI service config"
+regexes = ["vericourt_dev_only"]

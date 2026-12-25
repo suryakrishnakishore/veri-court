@@ -1,0 +1,16 @@
+.git
+.env*
+.venv
+node_modules
+models
+ml/weights
+data
+uploads
+temp
+__pycache__
+*.pth
+*.pt
+*.safetensors
+*.ckpt
+*.bin
+*.log
