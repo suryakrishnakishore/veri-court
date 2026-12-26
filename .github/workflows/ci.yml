@@ -95,10 +95,23 @@ jobs:
       - name: Unit tests
         run: uv run pytest -m "not integration"
 
+      - name: Apply migrations as owner
+        env:
+          APP_ENV: dev
+          MIGRATION_DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
+        run: uv run alembic upgrade head
+
+      - name: Check Alembic drift
+        env:
+          APP_ENV: dev
+          MIGRATION_DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
+        run: uv run alembic check
+
       - name: Integration tests
         env:
           APP_ENV: test
-          DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
+          DATABASE_URL: postgresql+asyncpg://vericourt_app:vericourt_dev_only@localhost:5432/vericourt
+          MIGRATION_DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5432/vericourt
           REDIS_URL: redis://localhost:6379/0
         run: uv run pytest -m integration
 

@@ -1,12 +1,17 @@
 # VeriCourt Makefile. Do NOT run `pre-commit install` (I will).
 
-.PHONY: help dev-infra api web check check-api check-web check-integration secrets-scan openapi up down logs
+.PHONY: help dev-infra migrate api web check check-api check-web check-integration secrets-scan openapi up down logs
 
 help: ## Print this help message
 	@grep -h -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}' | sort
 
 dev-infra: ## Start Postgres and Redis in Docker
 	docker compose up -d --wait postgres redis
+
+migrate: ## Apply Alembic migrations as owner on the host (requires make dev-infra)
+	cd apps/api && APP_ENV=dev \
+		MIGRATION_DATABASE_URL=postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5433/vericourt \
+		uv run alembic upgrade head
 
 api: ## Run backend on :8000 with reload on the host (requires make dev-infra)
 	cd apps/api && APP_ENV=dev uv run uvicorn vericourt.main:app --reload --host 127.0.0.1 --port 8000
@@ -26,9 +31,10 @@ check-web: ## lint, typecheck, test
 	pnpm -C apps/web run typecheck
 	pnpm -C apps/web run test
 
-check-integration: ## Real Postgres + Redis integration tests
+check-integration: migrate ## Real Postgres + Redis integration tests
 	cd apps/api && APP_ENV=test \
-		DATABASE_URL=postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5433/vericourt \
+		DATABASE_URL=postgresql+asyncpg://vericourt_app:vericourt_dev_only@localhost:5433/vericourt \
+		MIGRATION_DATABASE_URL=postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5433/vericourt \
 		REDIS_URL=redis://localhost:6380/0 \
 		uv run pytest -m integration
 

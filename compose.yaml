@@ -30,11 +30,23 @@ services:
       retries: 10
     restart: unless-stopped
 
+  migrate:
+    build: ./apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+asyncpg://vericourt_app:vericourt_dev_only@postgres:5432/vericourt
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@postgres:5432/vericourt
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
   api:
     build: ./apps/api
     environment:
       APP_ENV: dev
-      DATABASE_URL: postgresql+asyncpg://vericourt:vericourt_dev_only@postgres:5432/vericourt
+      DATABASE_URL: postgresql+asyncpg://vericourt_app:vericourt_dev_only@postgres:5432/vericourt
       REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:8000:8000"
@@ -47,6 +59,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
 volumes:

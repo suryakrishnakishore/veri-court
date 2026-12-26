@@ -13,6 +13,7 @@ VeriCourt is a case workspace for Indian criminal advocates, focused on electron
 
 ```bash
 make dev-infra   # start Postgres and Redis in Docker
+make migrate     # apply database migrations as owner
 make api         # run backend on :8000 with reload
 make web         # run frontend on :5173
 make check       # lint, types and tests
