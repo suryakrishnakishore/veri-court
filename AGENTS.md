@@ -38,6 +38,12 @@ calibrated and honest indicators, researches law with verifiable citations, and 
 - The human makes commits. Do not run git commit, git push or history rewrites unless asked.
 - Never use sudo. Use `docker compose` (not docker-compose). If something needs elevated
   rights, stop and ask.
+- Never report "would pass" or "cannot run" for a command you did not attempt. Paste real output; if a command fails, paste the exact error and stop.
+- Unit tests must not depend on the machine's environment; tests set or clear every variable they use.
+- Every report ends with "Context7 lookups made" (library + topic, or "none").
+- `gh` is read-only: `gh run list|view`, `gh pr view|checks` only. Never create, merge, close, delete, or edit anything via `gh`.
+- The API, workers and CLI connect as `vericourt_app` (never a superuser). Only Alembic uses the owner role. Tenant tables use row-level security. See skill `postgres-sqlalchemy`.
+- A new HTTP route is authenticated by default. Public routes are an explicit allowlist covered by a test.
 
 ## Secrets and data
 - Never read, print, log or commit secrets. Never open `.env` (only `.env.example`).
