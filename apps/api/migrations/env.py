@@ -1,4 +1,4 @@
-"""Alembic environment — database URL comes from get_settings(), never alembic.ini."""
+"""Alembic environment — owner URL comes from Settings, never alembic.ini."""
 
 from __future__ import annotations
 
@@ -10,20 +10,29 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from vericourt.cases import models as _cases_models  # noqa: F401
 from vericourt.core.config import get_settings
+from vericourt.db.base import Base
+from vericourt.identity import models as _identity_models  # noqa: F401
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# No ORM models in M0; metadata will be introduced in a later milestone.
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def get_url_from_settings() -> str:
-    """Return the database URL from get_settings(), never from alembic.ini."""
-    return get_settings().database_url.get_secret_value()
+    """Return the owner/migration URL from Settings, never from alembic.ini."""
+    settings = get_settings()
+    if settings.migration_database_url is None:
+        msg = (
+            "MIGRATION_DATABASE_URL must be set to run Alembic migrations "
+            "(the owner role URL; the API does not need it)"
+        )
+        raise RuntimeError(msg)
+    return settings.migration_database_url.get_secret_value()
 
 
 def run_migrations_offline() -> None:
@@ -31,6 +40,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url=get_url_from_settings(),
         target_metadata=target_metadata,
+        compare_type=True,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -39,7 +49,11 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

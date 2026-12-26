@@ -3,12 +3,16 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from vericourt.cases import models as cases_models
 from vericourt.core.config import (
     DEV_DATABASE_URL,
+    DEV_MIGRATION_DATABASE_URL,
     DEV_REDIS_URL,
     Settings,
     get_settings,
 )
+from vericourt.db.base import Base
+from vericourt.identity import models as identity_models
 
 
 def test_dev_defaults_are_applied(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -72,6 +76,91 @@ def test_secret_str_redacts_urls() -> None:
     settings = Settings(app_env="dev", _env_file=None)
     assert "vericourt_dev_only" not in str(settings.database_url)
     assert "vericourt_dev_only" not in repr(settings)
+
+
+def test_dev_defaults_use_app_role_database_url() -> None:
+    settings = Settings(_env_file=None)
+    assert settings.database_url.get_secret_value() == DEV_DATABASE_URL
+    assert (
+        DEV_DATABASE_URL
+        == "postgresql+asyncpg://vericourt_app:vericourt_dev_only@localhost:5433/vericourt"
+    )
+    assert settings.database_url.get_secret_value().split("://", 1)[1].startswith("vericourt_app:")
+
+
+def test_migration_database_url_dev_default_and_optional_outside_dev() -> None:
+    dev = Settings(_env_file=None)
+    assert dev.migration_database_url is not None
+    assert dev.migration_database_url.get_secret_value() == DEV_MIGRATION_DATABASE_URL
+    assert (
+        DEV_MIGRATION_DATABASE_URL
+        == "postgresql+asyncpg://vericourt:vericourt_dev_only@localhost:5433/vericourt"
+    )
+
+    base = {
+        "database_url": "postgresql+asyncpg://u:p@localhost:5433/x",
+        "redis_url": "redis://localhost:6380/0",
+    }
+    without_migration = Settings(app_env="test", _env_file=None, **base)
+    assert without_migration.migration_database_url is None
+    prod_without_migration = Settings(app_env="prod", _env_file=None, **base)
+    assert prod_without_migration.migration_database_url is None
+
+    owner_url = "postgresql+asyncpg://owner:secret@localhost:5433/x"
+    with_migration = Settings(
+        app_env="test",
+        _env_file=None,
+        migration_database_url=owner_url,
+        **base,
+    )
+    assert with_migration.migration_database_url is not None
+    assert with_migration.migration_database_url.get_secret_value() == owner_url
+
+
+def test_new_setting_defaults_and_non_dev_security_rejections() -> None:
+    dev = Settings(_env_file=None)
+    assert dev.session_idle_timeout_minutes == 120
+    assert dev.session_absolute_timeout_hours == 12
+    assert dev.cookie_secure is False
+    assert dev.login_rate_limit_per_email == 5
+    assert dev.login_rate_limit_per_ip == 20
+    assert dev.login_rate_limit_window_minutes == 15
+    assert dev.invitation_ttl_hours == 168
+    assert dev.trusted_proxy_count == 0
+    assert dev.docs_enabled is True
+
+    base = {
+        "database_url": "postgresql+asyncpg://u:p@localhost:5433/x",
+        "redis_url": "redis://localhost:6380/0",
+    }
+    non_dev = Settings(app_env="test", _env_file=None, **base)
+    assert non_dev.cookie_secure is True
+    assert non_dev.docs_enabled is False
+
+    with pytest.raises(ValidationError) as cookie_exc:
+        Settings(app_env="test", _env_file=None, cookie_secure=False, **base)
+    assert "COOKIE_SECURE" in str(cookie_exc.value)
+
+    with pytest.raises(ValidationError) as docs_exc:
+        Settings(app_env="test", _env_file=None, docs_enabled=True, **base)
+    assert "DOCS_ENABLED" in str(docs_exc.value)
+
+
+def test_db_base_metadata_naming_convention() -> None:
+    assert Base.metadata.naming_convention["pk"] == "pk_%(table_name)s"
+    assert Base.metadata.naming_convention["ck"] == "ck_%(table_name)s_%(constraint_name)s"
+    tables = Base.metadata.tables
+    assert "organisations" in tables
+    assert "cases" in tables
+    assert identity_models.Organisation.__tablename__ == "organisations"
+    assert cases_models.Case.__tablename__ == "cases"
+    assert tables["organisations"].constraints
+    pk_names = {
+        constraint.name
+        for constraint in tables["cases"].constraints
+        if constraint.__class__.__name__ == "PrimaryKeyConstraint"
+    }
+    assert pk_names == {"pk_cases"}
 
 
 def test_get_settings_is_cached_and_reads_environment(
